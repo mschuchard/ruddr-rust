@@ -213,3 +213,22 @@ fn test_project_deserialize() {
 fn test_status_display() {
     assert_eq!(Status::InProgress.to_string(), "in_progress")
 }
+
+#[test]
+fn test_status_as_str() {
+    for status in [
+        Status::Tentative,
+        Status::NotStarted,
+        Status::InProgress,
+        Status::Paused,
+        Status::Completed,
+        Status::Cancelled,
+    ] {
+        // as_str must stay in sync with the serialized snake case value
+        assert_eq!(
+            serde_json::to_value(&status).unwrap(),
+            serde_json::Value::String(String::from(status.as_str())),
+        );
+        assert_eq!(status.to_string(), status.as_str());
+    }
+}

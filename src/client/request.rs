@@ -11,29 +11,26 @@ pub(super) struct Request {
 }
 
 impl Request {
-    // request constructor with endpoint and params
-    pub(super) fn new(endpoint: &str, params: Option<&[(&str, &str)]>) -> Self {
+    // request constructor with base url, endpoint and params
+    pub(super) fn new(base_url: &Url, endpoint: &str, params: Option<&[(&str, &str)]>) -> Self {
         // validate endpoint is not empty
         assert!(!endpoint.is_empty(), "endpoint must not be empty");
 
-        // construct the request URL with the given endpoint and optional query parameters
-        let url = match params {
-            // construct the request url based on endpoint and parameters
+        // construct the request URL with the given base url, endpoint, and optional query parameters
+        let mut url = base_url
+            .join(endpoint)
+            .expect("endpoint could not be joined to base url");
+        match params {
+            // append the encoded parameters to the url based on endpoint
             Some(params) => {
                 log::debug!("request endpoint is {endpoint} and params is {params:?}");
-                // construct the endpoint with the encoded parameters
-                Url::parse_with_params(
-                    &format!("https://www.ruddr.io/api/workspace/{endpoint}"),
-                    params,
-                )
-                .unwrap()
+                url.query_pairs_mut().extend_pairs(params);
             }
             None => {
                 // construct only endpoint because no params
                 log::debug!("request endpoint is {endpoint} and params is empty");
-                Url::parse(&format!("https://www.ruddr.io/api/workspace/{endpoint}")).unwrap()
             }
-        };
+        }
         Self { url }
     }
 

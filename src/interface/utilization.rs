@@ -3,6 +3,7 @@
 //! `interface::utilization` consists of functions for interfacing with the Ruddr Utilization target period endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::{types, utilization};
 
 /// Retrieves a specific Ruddr Utilization target period object by id, and deserializes it to the corresponding model struct.
@@ -20,7 +21,7 @@ pub async fn utilization(
         .await
 }
 
-/// Retrieves the Ruddr Utilization target period objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Utilization target period objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/utilization-target-periods/list-utilization-target-periods.md)
 /// ```ignore
 /// let utilizations = utilizations(
@@ -39,7 +40,7 @@ pub async fn utilizations(
     limit: Option<u8>,
 ) -> Result<utilization::Utilizations, ClientError> {
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

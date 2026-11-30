@@ -42,338 +42,124 @@ static UUID_VALIDATOR: LazyLock<Regex> = LazyLock::new(|| {
         .unwrap()
 });
 
-/// Custom type for Ruddr Date type in YYYY-MM-DD format.
-/// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
-/// ```ignore
-/// Date::try_from("2028-12-31")
-/// ```
-#[derive(PartialEq, Eq, Debug, Clone, Serialize)]
-// public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
-pub struct Date(pub(super) String);
+// generates the shared definition of a validated string custom type: the tuple struct, validating constructor, conversions to and from strings, deserialization, and display
+macro_rules! validated_string_type {
+    (
+        $(#[$meta:meta])*
+        $name:ident, $validator:ident, $error_variant:ident, $label:literal
+    ) => {
+        $(#[$meta])*
+        #[derive(PartialEq, Eq, Debug, Clone, Serialize)]
+        // public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
+        pub struct $name(pub(super) String);
 
-impl Date {
-    // constructor with validation used within type converters
-    fn new(date: String) -> Result<Self, TypeError> {
-        if DATE_VALIDATOR.is_match(&date) {
-            Ok(Date(date))
-        } else {
-            Err(TypeError::DateError(format!("invalid date: {date}")))
+        impl $name {
+            // constructor with validation used within type converters
+            fn new(value: String) -> Result<Self, TypeError> {
+                if $validator.is_match(&value) {
+                    Ok($name(value))
+                } else {
+                    Err(TypeError::$error_variant(format!(
+                        concat!("invalid ", $label, ": {}"),
+                        value
+                    )))
+                }
+            }
         }
-    }
-}
 
-impl TryFrom<String> for Date {
-    type Error = TypeError;
+        impl TryFrom<String> for $name {
+            type Error = TypeError;
 
-    fn try_from(date: String) -> Result<Self, Self::Error> {
-        Date::new(date)
-    }
-}
-
-impl TryFrom<&str> for Date {
-    type Error = TypeError;
-
-    fn try_from(date: &str) -> Result<Self, Self::Error> {
-        Date::new(String::from(date))
-    }
-}
-
-impl From<Date> for String {
-    fn from(date: Date) -> Self {
-        date.0
-    }
-}
-
-impl<'date> From<&'date Date> for &'date str {
-    fn from(date: &'date Date) -> Self {
-        &date.0
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Date {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Date::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/*impl serde::Serialize for Date {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.0)
-    }
-}*/
-
-impl fmt::Display for Date {
-    fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        write!(format, "{}", self.0)
-    }
-}
-
-/// Custom type for Ruddr Timestamp type in YYYY-MM-DDThh:mm:ss.msZ format where "T" is literal.
-/// This is most similar to ISO 8601 extended format with milliseconds for reference.
-/// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
-/// ```ignore
-/// Timestamp::try_from("1234-56-78T12:34:56.789Z")
-/// ```
-#[derive(PartialEq, Eq, Debug, Clone, Serialize)]
-// public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
-pub struct Timestamp(pub(super) String);
-
-impl Timestamp {
-    // constructor with validation used within type converters
-    fn new(timestamp: String) -> Result<Self, TypeError> {
-        if TIMESTAMP_VALIDATOR.is_match(&timestamp) {
-            Ok(Timestamp(timestamp))
-        } else {
-            Err(TypeError::TimestampError(format!(
-                "invalid timestamp: {timestamp}"
-            )))
+            fn try_from(value: String) -> Result<Self, Self::Error> {
+                $name::new(value)
+            }
         }
-    }
-}
 
-impl TryFrom<String> for Timestamp {
-    type Error = TypeError;
+        impl TryFrom<&str> for $name {
+            type Error = TypeError;
 
-    fn try_from(timestamp: String) -> Result<Self, Self::Error> {
-        Timestamp::new(timestamp)
-    }
-}
-
-impl TryFrom<&str> for Timestamp {
-    type Error = TypeError;
-
-    fn try_from(timestamp: &str) -> Result<Self, Self::Error> {
-        Timestamp::new(String::from(timestamp))
-    }
-}
-
-impl From<Timestamp> for String {
-    fn from(timestamp: Timestamp) -> Self {
-        timestamp.0
-    }
-}
-
-impl<'timestamp> From<&'timestamp Timestamp> for &'timestamp str {
-    fn from(timestamp: &'timestamp Timestamp) -> Self {
-        &timestamp.0
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Timestamp {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Timestamp::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/*impl serde::Serialize for Timestamp {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.0)
-    }
-}*/
-
-impl fmt::Display for Timestamp {
-    fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        write!(format, "{}", self.0)
-    }
-}
-
-/// Custom type for Ruddr Time type in hh:mm format.
-/// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
-/// ```ignore
-/// Time::try_from("12:34")
-/// ```
-#[derive(PartialEq, Eq, Debug, Clone, Serialize)]
-// public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
-pub struct Time(pub(super) String);
-
-impl Time {
-    // constructor with validation used within type converters
-    fn new(time: String) -> Result<Self, TypeError> {
-        if TIME_VALIDATOR.is_match(&time) {
-            Ok(Time(time))
-        } else {
-            Err(TypeError::TimeError(format!("invalid time: {time}")))
+            fn try_from(value: &str) -> Result<Self, Self::Error> {
+                $name::new(String::from(value))
+            }
         }
-    }
-}
 
-impl TryFrom<String> for Time {
-    type Error = TypeError;
-
-    fn try_from(time: String) -> Result<Self, Self::Error> {
-        Time::new(time)
-    }
-}
-
-impl TryFrom<&str> for Time {
-    type Error = TypeError;
-
-    fn try_from(time: &str) -> Result<Self, Self::Error> {
-        Time::new(String::from(time))
-    }
-}
-
-impl From<Time> for String {
-    fn from(time: Time) -> Self {
-        time.0
-    }
-}
-
-impl<'time> From<&'time Time> for &'time str {
-    fn from(time: &'time Time) -> Self {
-        &time.0
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Time {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Time::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/*impl serde::Serialize for Time {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.0)
-    }
-}*/
-
-impl fmt::Display for Time {
-    fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        write!(format, "{}", self.0)
-    }
-}
-
-/// Custom type for Ruddr UUID type in standard format.
-/// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
-/// ```ignore
-/// UUID::try_from("4c8d3f42-6efd-4a7e-85ca-d43164db0ab2")
-/// ```
-#[derive(PartialEq, Eq, Debug, Clone, Serialize)]
-// public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
-pub struct UUID(pub(super) String);
-
-impl UUID {
-    // constructor with validation used within type converters
-    fn new(uuid: String) -> Result<Self, TypeError> {
-        if UUID_VALIDATOR.is_match(&uuid) {
-            Ok(UUID(uuid))
-        } else {
-            Err(TypeError::UUIDError(format!("invalid uuid: {uuid}")))
+        impl From<$name> for String {
+            fn from(value: $name) -> Self {
+                value.0
+            }
         }
-    }
-}
 
-impl TryFrom<String> for UUID {
-    type Error = TypeError;
-
-    fn try_from(uuid: String) -> Result<Self, Self::Error> {
-        UUID::new(uuid)
-    }
-}
-
-impl TryFrom<&str> for UUID {
-    type Error = TypeError;
-
-    fn try_from(uuid: &str) -> Result<Self, Self::Error> {
-        UUID::new(String::from(uuid))
-    }
-}
-
-impl From<UUID> for String {
-    fn from(uuid: UUID) -> Self {
-        uuid.0
-    }
-}
-
-impl<'uuid> From<&'uuid UUID> for &'uuid str {
-    fn from(uuid: &'uuid UUID) -> Self {
-        &uuid.0
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for UUID {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        UUID::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/*impl serde::Serialize for UUID {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.0)
-    }
-}*/
-
-impl fmt::Display for UUID {
-    fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        write!(format, "{}", self.0)
-    }
-}
-
-/// Custom type for Ruddr Slug type in standard format.
-/// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
-/// ```ignore
-/// Slug::try_from("vendor-portal")
-/// ```
-#[derive(PartialEq, Eq, Debug, Clone, Serialize)]
-// public access to the type should exist, but not to the implicit constructor as users are expected to instantiate through type converters each containing an invocation to the explicit constructor
-pub struct Slug(pub(super) String);
-
-impl Slug {
-    // constructor with validation used within type converters
-    fn new(slug: String) -> Result<Self, TypeError> {
-        if SLUG_VALIDATOR.is_match(&slug) {
-            Ok(Slug(slug))
-        } else {
-            Err(TypeError::SlugError(format!("invalid slug: {slug}")))
+        impl<'value> From<&'value $name> for &'value str {
+            fn from(value: &'value $name) -> Self {
+                &value.0
+            }
         }
-    }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                $name::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+            }
+        }
+
+        /*impl serde::Serialize for $name {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str(&self.0)
+            }
+        }*/
+
+        impl fmt::Display for $name {
+            fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
+                write!(format, "{}", self.0)
+            }
+        }
+    };
 }
 
-impl TryFrom<String> for Slug {
-    type Error = TypeError;
+validated_string_type!(
+    /// Custom type for Ruddr Date type in YYYY-MM-DD format.
+    /// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
+    /// ```ignore
+    /// Date::try_from("2028-12-31")
+    /// ```
+    Date, DATE_VALIDATOR, DateError, "date"
+);
 
-    fn try_from(slug: String) -> Result<Self, Self::Error> {
-        Slug::new(slug)
-    }
-}
+validated_string_type!(
+    /// Custom type for Ruddr Timestamp type in YYYY-MM-DDThh:mm:ss.msZ format where "T" is literal.
+    /// This is most similar to ISO 8601 extended format with milliseconds for reference.
+    /// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
+    /// ```ignore
+    /// Timestamp::try_from("1234-56-78T12:34:56.789Z")
+    /// ```
+    Timestamp, TIMESTAMP_VALIDATOR, TimestampError, "timestamp"
+);
 
-impl TryFrom<&str> for Slug {
-    type Error = TypeError;
+validated_string_type!(
+    /// Custom type for Ruddr Time type in hh:mm format.
+    /// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
+    /// ```ignore
+    /// Time::try_from("12:34")
+    /// ```
+    Time, TIME_VALIDATOR, TimeError, "time"
+);
 
-    fn try_from(slug: &str) -> Result<Self, Self::Error> {
-        Slug::new(String::from(slug))
-    }
-}
+validated_string_type!(
+    /// Custom type for Ruddr UUID type in standard format.
+    /// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
+    /// ```ignore
+    /// UUID::try_from("4c8d3f42-6efd-4a7e-85ca-d43164db0ab2")
+    /// ```
+    UUID, UUID_VALIDATOR, UUIDError, "uuid"
+);
 
-impl From<Slug> for String {
-    fn from(slug: Slug) -> Self {
-        slug.0
-    }
-}
-
-impl<'slug> From<&'slug Slug> for &'slug str {
-    fn from(slug: &'slug Slug) -> Self {
-        &slug.0
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for Slug {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Slug::new(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-/*impl serde::Serialize for Slug {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.0)
-    }
-}*/
-
-impl fmt::Display for Slug {
-    fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        write!(format, "{}", self.0)
-    }
-}
+validated_string_type!(
+    /// Custom type for Ruddr Slug type in standard format.
+    /// Consumers are expected to instantiate this through type conversion, and not the implicit or explicit constructors.
+    /// ```ignore
+    /// Slug::try_from("vendor-portal")
+    /// ```
+    Slug, SLUG_VALIDATOR, SlugError, "slug"
+);
 
 #[cfg(test)]
 mod tests;

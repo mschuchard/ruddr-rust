@@ -11,6 +11,8 @@ pub enum ClientError {
     MissingToken,
     /// The API token contains characters that are invalid in an HTTP header value.
     InvalidToken(reqwest::header::InvalidHeaderValue),
+    /// The base URL for the Ruddr API could not be parsed.
+    InvalidBaseUrl(String),
     /// The underlying HTTP client could not be built.
     Build(reqwest::Error),
     /// The request could not be completed or its response could not be read or deserialized (e.g. connection failure, timeout, decode failure).
@@ -25,7 +27,9 @@ impl ClientError {
         match self {
             ClientError::Status { status, .. } => Some(*status),
             ClientError::Transport(error) | ClientError::Build(error) => error.status(),
-            ClientError::MissingToken | ClientError::InvalidToken(_) => None,
+            ClientError::MissingToken
+            | ClientError::InvalidToken(_)
+            | ClientError::InvalidBaseUrl(_) => None,
         }
     }
 
@@ -46,6 +50,9 @@ impl fmt::Display for ClientError {
                 "ruddr api token was not input through code or RUDDR_TOKEN environment variable"
             ),
             ClientError::InvalidToken(error) => write!(format, "invalid ruddr api token: {error}"),
+            ClientError::InvalidBaseUrl(message) => {
+                write!(format, "invalid ruddr api base url: {message}")
+            }
             ClientError::Build(error) => write!(format, "client could not be built: {error}"),
             ClientError::Transport(error) => write!(format, "request failed: {error}"),
             ClientError::Status { status, body } if body.is_empty() => {
@@ -63,7 +70,9 @@ impl error::Error for ClientError {
         match self {
             ClientError::InvalidToken(error) => Some(error),
             ClientError::Build(error) | ClientError::Transport(error) => Some(error),
-            ClientError::MissingToken | ClientError::Status { .. } => None,
+            ClientError::MissingToken
+            | ClientError::InvalidBaseUrl(_)
+            | ClientError::Status { .. } => None,
         }
     }
 }

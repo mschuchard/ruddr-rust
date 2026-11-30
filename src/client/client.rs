@@ -3,16 +3,21 @@
 //! `client::client` consists of functions for initializing Ruddr API clients, and initiating requests with those clients.
 use log;
 use reqwest;
+use reqwest::Url;
 use serde::de;
 use std::env;
 
 use super::error::ClientError;
 use super::request;
 
+// base url for the Ruddr API; the trailing slash is required so that joined endpoints append to the path instead of replacing the final segment
+const DEFAULT_BASE_URL: &str = "https://www.ruddr.io/api/workspace/";
+
 /// Client struct for reuse with various and multiple requests without explicit reqwest type usage.
 #[derive(Debug)]
 pub struct Client {
     client: reqwest::Client,
+    base_url: Url,
 }
 
 impl Client {
@@ -25,6 +30,28 @@ impl Client {
     /// let client = Client::new(Some("abcdefghi123456789"), None)?;
     /// ```
     pub fn new(token: Option<&str>, timeout: Option<u64>) -> Result<Self, ClientError> {
+        Self::with_base_url(token, timeout, DEFAULT_BASE_URL)
+    }
+
+    /// Instantiate a reusable Ruddr client identically to `new`, but with an explicit base URL for the Ruddr API instead of the default. This is intended for mock servers in tests and for proxies.
+    /// A trailing slash is appended to the path of the base URL if it is missing.
+    /// ```ignore
+    /// let client = Client::with_base_url(Some("abcdefghi123456789"), None, "http://127.0.0.1:8080/api/workspace/")?;
+    /// ```
+    pub fn with_base_url(
+        token: Option<&str>,
+        timeout: Option<u64>,
+        base_url: &str,
+    ) -> Result<Self, ClientError> {
+        // parse and normalize the base url
+        let mut base_url =
+            Url::parse(base_url).map_err(|error| ClientError::InvalidBaseUrl(error.to_string()))?;
+        if !base_url.path().ends_with('/') {
+            let path = format!("{}/", base_url.path());
+            base_url.set_path(&path);
+        }
+        log::debug!("base url is {base_url}");
+
         // initialize headers and establish json encoding
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
@@ -62,7 +89,7 @@ impl Client {
             .map_err(|error| ClientError::Build(error.without_url()))?;
 
         log::debug!("built client is {client:?}");
-        Ok(Self { client })
+        Ok(Self { client, base_url })
     }
 
     /// Retrieves (GET) a specific Ruddr generic object by id, or specific generic objects by filters, and deserializes it/them to the corresponding struct/structs.
@@ -84,7 +111,7 @@ impl Client {
         params: Option<&[(&str, &str)]>,
     ) -> Result<Response, ClientError> {
         // construct and assign client request
-        let request = request::Request::new(endpoint, params);
+        let request = request::Request::new(&self.base_url, endpoint, params);
         log::debug!("request is {request:?}");
 
         // retrieve response and status

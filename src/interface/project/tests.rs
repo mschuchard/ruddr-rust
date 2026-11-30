@@ -1,9 +1,9 @@
 use super::*;
+use crate::test_support::unauthorized_client;
 
 #[tokio::test]
 async fn test_project() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         project(
             &client,
@@ -18,8 +18,7 @@ async fn test_project() {
 
 #[tokio::test]
 async fn test_projects() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         projects(
             &client,

@@ -271,7 +271,7 @@ fn test_member_deserialize() {
             id: types::UUID(String::from("6675130f-d975-45ab-9971-4405062a9e92")),
             start: Some(types::Date(String::from("2020-08-03"))),
             end: Some(types::Date(String::from("2022-02-01"))),
-            hours_per_day: vec![8, 8, 8, 8, 8, 0, 0],
+            hours_per_day: vec![8.0, 8.0, 8.0, 8.0, 8.0, 0.0, 0.0],
         }],
         cost_periods: vec![CostPeriod {
             id: types::UUID(String::from("ae7268fd-2836-4437-b592-86289333e205")),
@@ -314,5 +314,23 @@ fn test_member_deserialize() {
     assert_eq!(
         members_deserialized, members,
         "members did not contain the expected values"
+    );
+}
+
+#[test]
+fn test_availability_period_fractional_hours_deserialize() {
+    let json_input = r#"
+        {
+          "id": "6675130f-d975-45ab-9971-4405062a9e92",
+          "start": "2020-08-03",
+          "end": null,
+          "hoursPerDay": [7.5, 7.5, 7.5, 7.5, 4, 0, 0]
+        }"#;
+    let availability_period = serde_json::from_str::<AvailabilityPeriod>(json_input)
+        .expect("availability period with fractional hours could not be deserialized");
+    assert_eq!(
+        availability_period.hours_per_day,
+        vec![7.5, 7.5, 7.5, 7.5, 4.0, 0.0, 0.0],
+        "availability period did not contain the expected hours",
     );
 }

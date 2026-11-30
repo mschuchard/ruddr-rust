@@ -3,6 +3,7 @@
 //! `interface::time` consists of functions for interfacing with the Ruddr Time Entry endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::{time, types};
 
 /// Retrieves a specific Ruddr Time Entry object by id, and deserializes it to the corresponding model struct.
@@ -20,7 +21,7 @@ pub async fn time_entry(
         .await
 }
 
-/// Retrieves the Ruddr Time Entry objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Time Entry objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/time-entries/list-time-entries.md)
 /// ```ignore
 /// let time_entries = time_entries(
@@ -62,10 +63,8 @@ pub async fn time_entries(
     ending_before: Option<types::UUID>,
     limit: Option<u8>,
 ) -> Result<time::TimeEntries, ClientError> {
-    // convert enum to owned string so the borrow in params remains valid
-    let time_type = time_type.map(|time_type| time_type.to_string());
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

@@ -3,6 +3,7 @@
 //! `interface::role` consists of functions for interfacing with the Ruddr Role endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::role;
 use crate::model::types;
 
@@ -18,7 +19,7 @@ pub async fn role(client: &client::Client, id: types::UUID) -> Result<role::Role
         .await
 }
 
-/// Retrieves the Ruddr Role objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Role objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/project-roles/list-project-roles.md)
 /// ```ignore
 /// let roles = roles(
@@ -37,7 +38,7 @@ pub async fn roles(
     limit: Option<u8>,
 ) -> Result<role::Roles, ClientError> {
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

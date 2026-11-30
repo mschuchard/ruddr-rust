@@ -3,6 +3,7 @@
 //! `interface::cost` consists of functions for interfacing with the Ruddr Cost period endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::{cost, types};
 
 /// Retrieves a specific Ruddr Cost period object by id, and deserializes it to the corresponding model struct.
@@ -17,7 +18,7 @@ pub async fn cost(client: &client::Client, id: types::UUID) -> Result<cost::Cost
         .await
 }
 
-/// Retrieves the Ruddr Cost period objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Cost period objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/cost-periods/list-cost-periods.md)
 /// ```ignore
 /// let costs = costs(
@@ -36,7 +37,7 @@ pub async fn costs(
     limit: Option<u8>,
 ) -> Result<cost::Costs, ClientError> {
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

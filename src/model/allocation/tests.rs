@@ -129,3 +129,15 @@ fn test_allocation_deserialize() {
 fn test_assignment_type_display() {
     assert_eq!(AssignmentType::TimeOff.to_string(), "time_off")
 }
+
+#[test]
+fn test_assignment_type_as_str() {
+    for assignment_type in [AssignmentType::Project, AssignmentType::TimeOff] {
+        // as_str must stay in sync with the serialized snake case value
+        assert_eq!(
+            serde_json::to_value(&assignment_type).unwrap(),
+            serde_json::Value::String(String::from(assignment_type.as_str())),
+        );
+        assert_eq!(assignment_type.to_string(), assignment_type.as_str());
+    }
+}

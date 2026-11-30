@@ -3,6 +3,7 @@
 //! `interface::customer` consists of functions for interfacing with the Ruddr Client endpoints. This module and base Read function are named differently from the endpoint so as to avoid naming collisions with the API client module in external usage. All other code associated with this endpoint utilizes the endpoint name `client`.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model;
 
 /// Retrieves a specific Ruddr Client object by id, and deserializes it to the corresponding model struct.
@@ -20,7 +21,7 @@ pub async fn customer(
         .await
 }
 
-/// Retrieves the Ruddr Client objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Client objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/clients/list-clients.md)
 /// ```ignore
 /// let clients = clients(
@@ -39,7 +40,7 @@ pub async fn clients(
     limit: Option<u8>,
 ) -> Result<model::client::Clients, ClientError> {
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

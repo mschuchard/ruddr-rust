@@ -1,12 +1,13 @@
-use ruddr::client::client;
+mod common;
+
+use common::unauthorized_client;
 use ruddr::interface::*;
 use ruddr::model;
 use ruddr::model::types;
 
 #[tokio::test]
 async fn test_allocations() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         allocation::allocations(
             &client,
@@ -40,8 +41,7 @@ async fn test_allocations() {
 
 #[tokio::test]
 async fn test_customers() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         customer::clients(&client, Some("JOE"), None, None, None)
             .await
@@ -53,8 +53,7 @@ async fn test_customers() {
 
 #[tokio::test]
 async fn test_costs() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         cost::costs(
             &client,
@@ -75,8 +74,7 @@ async fn test_costs() {
 
 #[tokio::test]
 async fn test_expense_items() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         expense_item::expense_items(
             &client,
@@ -97,8 +95,7 @@ async fn test_expense_items() {
 
 #[tokio::test]
 async fn test_expense_reports() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         expense_report::expense_reports(&client, None, None, None)
             .await
@@ -110,8 +107,7 @@ async fn test_expense_reports() {
 
 #[tokio::test]
 async fn test_members() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         member::members(&client, Some("Joe"), Some("foo@bar.com"), None, None, None)
             .await
@@ -123,8 +119,7 @@ async fn test_members() {
 
 #[tokio::test]
 async fn test_projects() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         project::projects(
             &client,
@@ -151,8 +146,7 @@ async fn test_projects() {
 
 #[tokio::test]
 async fn test_roles() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         role::roles(
             &client,
@@ -173,8 +167,7 @@ async fn test_roles() {
 
 #[tokio::test]
 async fn test_time_entries() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         time::time_entries(
             &client,
@@ -210,8 +203,7 @@ async fn test_time_entries() {
 
 #[tokio::test]
 async fn test_utilizations() {
-    let client = client::Client::new(Some("abcdefghi123456789"), None)
-        .expect("client with token could not be constructed");
+    let (_server, client) = unauthorized_client().await;
     assert_eq!(
         utilization::utilizations(
             &client,

@@ -38,3 +38,14 @@ fn test_client_error_status_empty_body() {
     assert_eq!(error.status(), Some(StatusCode::UNAUTHORIZED));
     assert_eq!(error.body(), None);
 }
+
+#[test]
+fn test_client_error_invalid_base_url() {
+    let error = ClientError::InvalidBaseUrl(String::from("relative URL without a base"));
+    assert_eq!(
+        error.to_string(),
+        "invalid ruddr api base url: relative URL without a base"
+    );
+    assert_eq!(error.status(), None);
+    assert_eq!(error.body(), None);
+}

@@ -101,14 +101,24 @@ pub enum Status {
     Cancelled,
 }
 
+impl Status {
+    /// String representation of the variant, which matches its serialized snake case value used by the Ruddr API.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Status::Tentative => "tentative",
+            Status::NotStarted => "not_started",
+            Status::InProgress => "in_progress",
+            Status::Paused => "paused",
+            Status::Completed => "completed",
+            Status::Cancelled => "cancelled",
+        }
+    }
+}
+
 impl fmt::Display for Status {
     fn fmt(&self, format: &mut fmt::Formatter) -> fmt::Result {
-        // use serialize for automatic snake case from trait derivation, but then remove extraneous " chars incurred during JSON formatting
-        write!(
-            format,
-            "{}",
-            serde_json::to_string(self).unwrap().replace("\"", "")
-        )
+        // delegate to the explicit string mapping instead of serializing to json and stripping the quotes
+        format.write_str(self.as_str())
     }
 }
 

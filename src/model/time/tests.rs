@@ -130,3 +130,15 @@ fn test_time_deserialize() {
         "time_entries did not contain the expected values"
     );
 }
+
+#[test]
+fn test_type_as_str() {
+    for time_type in [Type::ProjectTime, Type::TimeOff] {
+        // as_str must stay in sync with the serialized snake case value
+        assert_eq!(
+            serde_json::to_value(&time_type).unwrap(),
+            serde_json::Value::String(String::from(time_type.as_str())),
+        );
+        assert_eq!(time_type.to_string(), time_type.as_str());
+    }
+}

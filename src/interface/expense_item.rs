@@ -3,6 +3,7 @@
 //! `interface::expense_item` consists of functions for interfacing with the Ruddr Expense Item endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::{expense_item, types};
 
 /// Retrieves a specific Ruddr Expense Item object by id, and deserializes it to the corresponding model struct.
@@ -20,7 +21,7 @@ pub async fn expense_item(
         .await
 }
 
-/// Retrieves the Ruddr Expense Item objects, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Expense Item objects, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/expense-items/list-expense-items.md)
 /// ```ignore
 /// let expense_items = expense_items(
@@ -39,7 +40,7 @@ pub async fn expense_items(
     limit: Option<u8>,
 ) -> Result<expense_item::ExpenseItems, ClientError> {
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

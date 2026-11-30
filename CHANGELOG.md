@@ -6,6 +6,11 @@
 - Improve date and time validation.
 - Add timeout parameter to the `client` constructor.
 - Add `ClientError` type for client constructor and request errors.
+- Add `Client::with_base_url` constructor to direct a client at a custom API base URL (e.g. mock servers or proxies).
+- Add `as_str` method to `allocation::AssignmentType`, `time::Type`, and `project::Status`.
+- Add `interface::pagination` module with `all` helper to retrieve every page of a list endpoint, and `DEFAULT_LIMIT`, `MIN_LIMIT`, and `MAX_LIMIT` constants.
+- Clamp `limit` parameter to the 1-100 range accepted by the Ruddr API.
+- Fix `member::AvailabilityPeriod` `hours_per_day` type to `f64` to support fractional hours.
 
 ### 1.2.0
 - Move `enums` back to respective models because `enum` now generally `pub`.

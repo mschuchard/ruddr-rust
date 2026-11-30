@@ -3,6 +3,7 @@
 //! `interface::project` consists of functions for interfacing with the Ruddr Project endpoints.
 use crate::client::client;
 use crate::client::error::ClientError;
+use crate::interface::pagination;
 use crate::model::{project, types};
 
 /// Retrieves a specific Ruddr Project object by id, and deserializes it to the corresponding model struct.
@@ -20,7 +21,7 @@ pub async fn project(
         .await
 }
 
-/// Retrieves the Ruddr Project objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100.
+/// Retrieves the Ruddr Project objects by filters, and deserializes it to the corresponding vector of model structs. Default value for limit is 100, and values are clamped to the 1-100 range accepted by the Ruddr API.
 /// [API Documentation](https://docs.ruddr.io/api-reference/projects/list-projects.md)
 /// ```ignore
 /// let projects = projects(
@@ -44,10 +45,8 @@ pub async fn projects(
     ending_before: Option<types::UUID>,
     limit: Option<u8>,
 ) -> Result<project::Projects, ClientError> {
-    // convert enum to owned string so the borrow in params remains valid
-    let status = status.map(|status| status.to_string());
     // initialize params with limit
-    let limit = limit.unwrap_or(100).to_string();
+    let limit = pagination::limit_param(limit);
     let mut params = vec![("limit", limit.as_str())];
 
     // optional parameters for LIST

@@ -91,7 +91,7 @@ pub struct AvailabilityPeriod {
     pub start: Option<types::Date>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end: Option<types::Date>,
-    pub hours_per_day: Vec<i64>,
+    pub hours_per_day: Vec<f64>,
 }
 
 #[derive(PartialEq, Deserialize, Serialize, Debug)]
