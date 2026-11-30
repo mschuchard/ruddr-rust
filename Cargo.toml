@@ -5,7 +5,7 @@ edition = "2024"
 authors = ["Matthew Schuchard"]
 description = "A lightweight Ruddr SDK Rust crate"
 readme = "README.md"
-license-file = "LICENSE"
+license = "MIT"
 repository = "https://github.com/mschuchard/ruddr-rust"
 keywords = ["ruddr"]
 categories = ["api-bindings"]
@@ -24,9 +24,3 @@ log = "0.4"
 regex = "1.0"
 reqwest = { version = "0.13", features = ["json"] }
 tokio = { version = "1.0", features = ["rt-multi-thread"] }
-
-[profile.release]
-opt-level = 3       # All optimizations
-lto = true          # Enable link-time optimization
-codegen-units = 1   # Reduce number of codegen units to increase optimizations
-panic = 'abort'     # Abort on panic
